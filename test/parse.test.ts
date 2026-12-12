@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanTitle, markLineDone, parseFile, parseTaskLine, ParseOptions } from "../src/parse";
-import { buildPayload } from "../src/sync";
+import { buildPayload, MAX_TITLE } from "../src/sync";
 
 // Treat wall-clock times as UTC so tests don't depend on the machine's zone.
 const utc = (y: number, m: number, d: number, hh: number, mm: number) => new Date(Date.UTC(y, m - 1, d, hh, mm));
@@ -203,15 +203,27 @@ describe("buildPayload", () => {
     expect("urgency" in payload[1]).toBe(false);
   });
 
-  it("shortens long titles to the server's 200-character limit", () => {
-    const long = parseFile("c.md", `- [ ] ${"x".repeat(250)} (@2026-12-13 15:00)`, opts);
-    const payload = buildPayload(long, { hideTitles: false, now, horizonDays: 60, maxReminders: 500 });
-    expect(payload[0].title).toHaveLength(200);
-    expect(payload[0].title?.endsWith("…")).toBe(true);
-  });
-
   it("respects the cap", () => {
     const payload = buildPayload(reminders, { hideTitles: false, now, horizonDays: 365, maxReminders: 1 });
     expect(payload).toHaveLength(1);
+  });
+
+  // The server rejects the whole sync when any title is longer than MAX_TITLE.
+  const titled = (title: string) =>
+    buildPayload(parseFile("c.md", `- [ ] ${title} (@2026-12-13 15:00)`, opts), {
+      hideTitles: false,
+      now,
+      horizonDays: 60,
+      maxReminders: 500,
+    })[0].title;
+
+  it("keeps a title at the limit as it is", () => {
+    expect(titled("x".repeat(MAX_TITLE))).toBe("x".repeat(MAX_TITLE));
+  });
+
+  it("clips a long title to the limit without splitting an emoji", () => {
+    const title = titled("x".repeat(MAX_TITLE - 2) + "🙂 and more words past the limit");
+    expect(title).toBe("x".repeat(MAX_TITLE - 2) + "…");
+    expect(title!.length).toBeLessThanOrEqual(MAX_TITLE);
   });
 });

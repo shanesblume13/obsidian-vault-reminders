@@ -35,6 +35,20 @@ export interface PayloadOptions {
 }
 
 export const MAX_REMINDERS = 500;
+/** The server rejects the whole sync if any title is longer than this, in UTF-16 code units. */
+export const MAX_TITLE = 200;
+
+/** Cuts a long title to MAX_TITLE on a code point boundary and ends it with "…". */
+export function clipTitle(title: string): string {
+  if (title.length <= MAX_TITLE) return title;
+  // shortcut: can split a multi-code-point emoji (ZWJ sequence); use Intl.Segmenter if that shows up.
+  let out = "";
+  for (const ch of title) {
+    if (out.length + ch.length > MAX_TITLE - 1) break;
+    out += ch;
+  }
+  return out.trimEnd() + "…";
+}
 
 export function buildPayload(reminders: ParsedReminder[], opts: PayloadOptions): WireReminder[] {
   const from = opts.now.getTime() - 60_000;
@@ -46,16 +60,7 @@ export function buildPayload(reminders: ParsedReminder[], opts: PayloadOptions):
     })
     .sort((a, b) => Date.parse(a.fireAt) - Date.parse(b.fireAt) || a.id.localeCompare(b.id))
     .slice(0, opts.maxReminders)
-    .map((r) => ({ id: r.id, title: opts.hideTitles ? null : shortTitle(r.title), fireAt: r.fireAt, ...(r.urgency && { urgency: r.urgency }) }));
-}
-
-// The server refuses the whole upload when one title is longer than this.
-const MAX_TITLE = 200;
-
-function shortTitle(title: string): string {
-  if (title.length <= MAX_TITLE) return title;
-  // Drop a lone high surrogate so the cut never splits an emoji.
-  return title.slice(0, MAX_TITLE - 1).replace(/[\uD800-\uDBFF]$/, "") + "…";
+    .map((r) => ({ id: r.id, title: opts.hideTitles ? null : clipTitle(r.title), fireAt: r.fireAt, ...(r.urgency && { urgency: r.urgency }) }));
 }
 
 /** Cheap fingerprint so the plugin skips uploads when nothing changed. */
