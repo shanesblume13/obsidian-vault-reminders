@@ -1,0 +1,74 @@
+# Vault Reminders
+
+Get reminders for your Obsidian tasks on your iPhone as real push notifications, even when Obsidian is closed.
+
+Obsidian on iPhone cannot alert you when it is not running. This plugin reads the open tasks in your vault that have a time, and sends them to the Vault Reminders server. The server sends a push notification to the Vault Reminders iPhone app at that time. From the notification, you can mark the task done or snooze it.
+
+You need the Vault Reminders iPhone app to get notifications.
+
+## Write a reminder
+
+Add a time to any open task. The plugin reads these formats:
+
+| Format | Example |
+| --- | --- |
+| Reminder plugin | `- [ ] Call Mom (@2026-12-13 18:00)` |
+| Kanban | `- [ ] Call the marina @{2026-12-20} @@{14:30}` |
+| Tasks plugin alarm | `- [ ] Renew license ⏰ 2027-03-01 08:15` or `📅 2026-12-18 ⏰ 16:00` |
+| Several alarms on one task | `- [ ] Pay rent 📅 2026-12-18 ⏰ 09:00 ⏰ 16:00` |
+| Early warning before the 📅 date | `⏰ -1d` (the day before, at the default time), `⏰ -1d 18:00`, `⏰ -1w`, or `⏰ -2h` (2 hours before the default time) |
+| Tasks due date (optional) | `- [ ] Pay the tax 📅 2026-12-15` uses the default time |
+
+The Tasks plugin priority sets how the notification arrives:
+
+- ⏫ or 🔺: time-sensitive, so it can break through a Focus if you allow it.
+- 🔽 or ⏬: passive, with no sound.
+- Any other priority, or none: a normal notification.
+
+Recurring tasks (🔁) get reminders. Done from the phone does not check them off, because the Tasks plugin must create the next occurrence.
+
+## Pair your iPhone
+
+1. Install the plugin and turn it on.
+2. In **Settings > Vault Reminders**, select **Show code**.
+3. In the iPhone app, enter the code. The code works once and expires after 10 minutes.
+
+## Settings
+
+- **Server address:** the push server. Keep the default unless you run your own server.
+- **Default time:** the time for a task that has a date but no time.
+- **Remind me of due dates:** also make reminders from Tasks due dates (📅) that have no ⏰.
+- **Hide titles:** send no task titles. Notifications then read "Reminder from your vault".
+- **Unpair:** delete this vault's reminders and paired phones from the server.
+
+## What the plugin sends
+
+This plugin uses the network. It sends data only to the server address in its settings, by default `https://vault-reminders.vault-reminders-server.workers.dev`.
+
+For each open task with a reminder in the next 60 days (500 at most), the plugin sends:
+
+- The task title, with the dates and Tasks fields removed. With **Hide titles** on, it sends no title.
+- The reminder time.
+- A hashed ID made from the note's path and the task title.
+- The priority, as high or low, when the task has a priority mark.
+- Your device's time zone.
+
+The plugin sends no other note content, no file names, and no account details. It has no accounts and no telemetry. It syncs when you change a note, and every 10 minutes while Obsidian is open.
+
+When you mark a reminder done on the phone, the plugin checks off that task in your note.
+
+Privacy policy: [Vault Reminders privacy policy](https://shasco.dev/vault-reminders/privacy.html).
+
+## Build
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+The build writes `main.js`. To try it, copy `main.js` and `manifest.json` into `<your vault>/.obsidian/plugins/vault-reminders/`.
+
+## License
+
+MIT

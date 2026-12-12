@@ -1,0 +1,20 @@
+{
+  "name": "vault-reminders-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Obsidian plugin that sends task reminders to your iPhone as real push notifications.",
+  "main": "main.js",
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "test": "vitest run"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.24.0",
+    "obsidian": "latest",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
