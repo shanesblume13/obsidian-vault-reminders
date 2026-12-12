@@ -1,0 +1,8 @@
+/* The pairing code in the Pair your iPhone window. */
+.vault-reminders-code {
+  font-size: 2em;
+  font-family: var(--font-monospace);
+  letter-spacing: 0.2em;
+  text-align: center;
+  margin: 1em 0;
+}

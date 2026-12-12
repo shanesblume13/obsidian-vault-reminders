@@ -190,7 +190,12 @@ export default class VaultRemindersPlugin extends Plugin {
       try {
         await client.deleteVault(creds);
       } catch (err) {
-        console.error("Vault Reminders unpair failed", err);
+        // A 401 means the server already deleted the vault, so unpairing here is still right.
+        if (!(err instanceof ServerError && err.status === 401)) {
+          console.error("Vault Reminders unpair failed", err);
+          new Notice("Vault Reminders: couldn't reach the server, so your reminders are still there. Try Unpair again.");
+          return;
+        }
       }
     }
     this.settings.credentials = null;
@@ -208,8 +213,7 @@ class PairModal extends Modal {
     const { contentEl } = this;
     contentEl.createEl("h2", { text: "Pair your iPhone" });
     contentEl.createEl("p", { text: "Open the Vault Reminders app on your iPhone and enter this code:" });
-    contentEl.createEl("div", { text: this.code, cls: "vault-reminders-code" }).style.cssText =
-      "font-size: 2em; font-family: var(--font-monospace); letter-spacing: 0.2em; text-align: center; margin: 1em 0;";
+    contentEl.createEl("div", { text: this.code, cls: "vault-reminders-code" });
     const minutes = Math.max(1, Math.round((Date.parse(this.expiresAt) - Date.now()) / 60000));
     contentEl.createEl("p", { text: `The code works for about ${minutes} minutes.`, cls: "setting-item-description" });
   }

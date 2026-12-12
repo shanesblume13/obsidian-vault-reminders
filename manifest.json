@@ -1,7 +1,7 @@
 {
   "id": "vault-reminders",
   "name": "Vault Reminders",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.5.0",
   "description": "Get task reminders on your iPhone as real push notifications, even when Obsidian is closed.",
   "author": "Shane Blume",

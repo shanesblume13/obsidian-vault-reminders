@@ -67,7 +67,7 @@ npm test
 npm run build
 ```
 
-The build writes `main.js`. To try it, copy `main.js` and `manifest.json` into `<your vault>/.obsidian/plugins/vault-reminders/`.
+The build writes `main.js`. To try it, copy `main.js`, `manifest.json`, and `styles.css` into `<your vault>/.obsidian/plugins/vault-reminders/`.
 
 ## License
 
