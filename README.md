@@ -57,7 +57,7 @@ With **Open notes from notifications** turned on, the plugin also sends each not
 
 The plugin sends no other note content and no account details. It has no accounts and no telemetry. It syncs when you change a note, and every 10 minutes while Obsidian is open.
 
-When you mark a reminder done on the phone, the plugin checks off that task in your note.
+When you mark a reminder done on the phone, the plugin checks off that task in your note at its next sync, unless the task repeats. That is usually within 10 minutes while Obsidian is open (on iPhone, on screen), or when Obsidian next starts. To sync sooner, run **Sync reminders now** from the command palette.
 
 Privacy policy: [Vault Reminders privacy policy](https://shasco.dev/vault-reminders/privacy.html).
 
