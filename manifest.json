@@ -4,6 +4,7 @@
   "version": "0.1.2",
   "minAppVersion": "1.5.0",
   "description": "Get task reminders on your iPhone as real push notifications, even when Obsidian is closed.",
-  "author": "Shane Blume",
+  "author": "Shasco",
+  "authorUrl": "https://shasco.dev",
   "isDesktopOnly": false
 }
