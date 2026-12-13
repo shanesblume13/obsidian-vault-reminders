@@ -23,6 +23,10 @@ export interface WireReminder {
   title: string | null;
   fireAt: string;
   urgency?: Urgency;
+  /** Vault-relative note path, so tapping an alert can open the note. Left out with hidden titles. */
+  path?: string;
+  /** Set on extra alarms: the id of the task's first alarm. */
+  task?: string;
 }
 
 export interface PayloadOptions {
@@ -50,8 +54,12 @@ export function clipTitle(title: string): string {
   return out.trimEnd() + "…";
 }
 
+/** How long after its time an unticked task stays on the server. Matches the phone's "Needs you" window. */
+export const RECENT_MS = 12 * 60 * 60 * 1000;
+
 export function buildPayload(reminders: ParsedReminder[], opts: PayloadOptions): WireReminder[] {
-  const from = opts.now.getTime() - 60_000;
+  // Tasks whose alert went off in the last 12 hours stay on the server, so a snooze, Done or "Needs you" survives a sync.
+  const from = opts.now.getTime() - RECENT_MS;
   const until = opts.now.getTime() + opts.horizonDays * 86_400_000;
   return reminders
     .filter((r) => {
@@ -60,12 +68,12 @@ export function buildPayload(reminders: ParsedReminder[], opts: PayloadOptions):
     })
     .sort((a, b) => Date.parse(a.fireAt) - Date.parse(b.fireAt) || a.id.localeCompare(b.id))
     .slice(0, opts.maxReminders)
-    .map((r) => ({ id: r.id, title: opts.hideTitles ? null : clipTitle(r.title), fireAt: r.fireAt, ...(r.urgency && { urgency: r.urgency }) }));
+    .map((r) => ({ id: r.id, title: opts.hideTitles ? null : clipTitle(r.title), fireAt: r.fireAt, ...(r.urgency && { urgency: r.urgency }), ...(!opts.hideTitles && { path: r.path }), ...(r.task && { task: r.task }) }));
 }
 
 /** Cheap fingerprint so the plugin skips uploads when nothing changed. */
 export function payloadFingerprint(payload: WireReminder[]): string {
-  return JSON.stringify(payload.map((r) => [r.id, r.title, r.fireAt, r.urgency ?? ""]));
+  return JSON.stringify(payload.map((r) => [r.id, r.title, r.fireAt, r.urgency ?? "", r.path ?? "", r.task ?? ""]));
 }
 
 export class ServerError extends Error {
@@ -107,8 +115,8 @@ export class ServerClient {
   }
 
   /** `skipped` counts upcoming reminders past the free plan's daily alerts. Older servers don't send it. */
-  putReminders(creds: VaultCredentials, reminders: WireReminder[], timeZone: string): Promise<{ scheduled: number; skipped?: number }> {
-    return this.call("PUT", `/v1/vaults/${creds.vaultId}/reminders`, creds.vaultToken, { reminders, timeZone });
+  putReminders(creds: VaultCredentials, reminders: WireReminder[], timeZone: string, vaultName?: string): Promise<{ scheduled: number; skipped?: number }> {
+    return this.call("PUT", `/v1/vaults/${creds.vaultId}/reminders`, creds.vaultToken, { reminders, timeZone, ...(vaultName && { vaultName }) });
   }
 
   createPairCode(creds: VaultCredentials): Promise<{ code: string; expiresAt: string }> {

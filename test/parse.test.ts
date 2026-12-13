@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanTitle, markLineDone, parseFile, parseTaskLine, ParseOptions } from "../src/parse";
-import { buildPayload, MAX_TITLE } from "../src/sync";
+import { buildPayload, MAX_TITLE, ServerClient } from "../src/sync";
 
 // Treat wall-clock times as UTC so tests don't depend on the machine's zone.
 const utc = (y: number, m: number, d: number, hh: number, mm: number) => new Date(Date.UTC(y, m - 1, d, hh, mm));
@@ -107,6 +107,21 @@ describe("several alarms and early warnings", () => {
     expect(at("- [ ] Pay rent ⏰ -1d")).toEqual([]);
   });
 
+  it("keeps sending a task for 12 hours after its alert, so phone actions survive a sync", () => {
+    const now = new Date("2026-12-18T12:00:00Z");
+    const at = (h: number) => ({ ...parseFile("a.md", "- [ ] Pay rent ⏰ 2026-12-18 09:00", opts)[0], id: `0000000${h}`, fireAt: new Date(now.getTime() + h * 3_600_000).toISOString() });
+    const ids = buildPayload([at(-13), at(-11), at(1)].map((r, i) => ({ ...r, id: `0000000${i}` })), { hideTitles: false, now, horizonDays: 60, maxReminders: 500 }).map((r) => r.id);
+    expect(ids).toEqual(["00000001", "00000002"]);
+  });
+
+  it("tags each extra alarm with the first alarm's id, so the phone can group them", () => {
+    const [first, second, third] = parseFile("a.md", "- [ ] Pay rent 📅 2026-12-18 ⏰ 09:00 ⏰ 16:00 ⏰ 18:00", opts);
+    expect(first.task).toBeUndefined();
+    expect(second.task).toBe(first.id);
+    expect(third.task).toBe(first.id);
+    expect(buildPayload([first, second], { hideTitles: true, now: new Date("2026-12-18T00:00:00Z"), horizonDays: 60, maxReminders: 500 })[1].task).toBe(first.id);
+  });
+
   it("keeps the title clean and the first id unchanged", () => {
     const one = parseFile("a.md", "- [ ] Pay rent 📅 2026-12-18 ⏰ 09:00", opts);
     const two = parseFile("a.md", "- [ ] Pay rent 📅 2026-12-18 ⏰ 09:00 ⏰ -1d 18:00", opts);
@@ -196,6 +211,13 @@ describe("buildPayload", () => {
     expect(payload.every((r) => r.title === null)).toBe(true);
   });
 
+  it("sends the note path, unless titles are hidden", () => {
+    const shown = buildPayload(reminders, { hideTitles: false, now, horizonDays: 60, maxReminders: 500 });
+    expect(shown.map((r) => r.path)).toEqual(["a.md", "a.md"]);
+    const hidden = buildPayload(reminders, { hideTitles: true, now, horizonDays: 60, maxReminders: 500 });
+    expect(hidden.every((r) => !("path" in r))).toBe(true);
+  });
+
   it("sends urgency only when the task has one", () => {
     const marked = parseFile("b.md", "- [ ] Rent ⏫ (@2026-12-13 15:00)\n- [ ] Mail (@2026-12-13 16:00)", opts);
     const payload = buildPayload(marked, { hideTitles: false, now, horizonDays: 60, maxReminders: 500 });
@@ -225,5 +247,26 @@ describe("buildPayload", () => {
     const title = titled("x".repeat(MAX_TITLE - 2) + "🙂 and more words past the limit");
     expect(title).toBe("x".repeat(MAX_TITLE - 2) + "…");
     expect(title!.length).toBeLessThanOrEqual(MAX_TITLE);
+  });
+});
+
+describe("putReminders", () => {
+  const creds = { vaultId: "v1", vaultToken: "t" };
+  const send = async (vaultName?: string) => {
+    let body: Record<string, unknown> = {};
+    const client = new ServerClient("https://x.test", async (req) => {
+      body = JSON.parse(req.body ?? "{}");
+      return { status: 200, json: { scheduled: 0 } };
+    });
+    await client.putReminders(creds, [], "UTC", vaultName);
+    return body;
+  };
+
+  it("sends the vault name when given", async () => {
+    expect((await send("My Vault")).vaultName).toBe("My Vault");
+  });
+
+  it("leaves the vault name out when not given", async () => {
+    expect("vaultName" in (await send())).toBe(false);
   });
 });

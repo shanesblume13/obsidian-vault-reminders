@@ -53,7 +53,9 @@ For each open task with a reminder in the next 60 days (500 at most), the plugin
 - The priority, as high or low, when the task has a priority mark.
 - Your device's time zone.
 
-The plugin sends no other note content, no file names, and no account details. It has no accounts and no telemetry. It syncs when you change a note, and every 10 minutes while Obsidian is open.
+The plugin also sends each note's path and the vault name, so that tapping an alert can open the note. With **Hide titles** on, it sends neither.
+
+The plugin sends no other note content and no account details. It has no accounts and no telemetry. It syncs when you change a note, and every 10 minutes while Obsidian is open.
 
 When you mark a reminder done on the phone, the plugin checks off that task in your note.
 

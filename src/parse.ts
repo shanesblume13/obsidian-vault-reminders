@@ -26,6 +26,8 @@ export interface ParsedReminder {
   /** True when the task had a date but no time, so the default time was used. */
   dateOnly: boolean;
   urgency?: Urgency;
+  /** For an extra ⏰ alarm: the id of the task's first alarm, so the phone can show one row per task. */
+  task?: string;
   recurring: boolean;
 }
 
@@ -228,7 +230,7 @@ export function parseFile(path: string, content: string, opts: ParseOptions = DE
     out.push(first);
     // Each extra alarm gets its own 8-hex id, so the first alarm keeps the id it had before.
     match.extraTimes.forEach((t, k) =>
-      out.push({ ...first, id: fnv1a(`${first.id}#${k + 2}`), fireAt: t.at.toISOString(), dateOnly: t.dateOnly }),
+      out.push({ ...first, id: fnv1a(`${first.id}#${k + 2}`), task: first.id, fireAt: t.at.toISOString(), dateOnly: t.dateOnly }),
     );
   }
   return out;

@@ -116,10 +116,11 @@ export default class VaultRemindersPlugin extends Plugin {
         horizonDays: this.settings.horizonDays,
         maxReminders: MAX_REMINDERS,
       });
-      const fingerprint = payloadFingerprint(payload);
+      const vaultName = this.settings.hideTitles ? undefined : this.app.vault.getName();
+      const fingerprint = payloadFingerprint(payload) + (vaultName ?? "");
       if (fingerprint !== this.lastFingerprint || userAsked) {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const res = await client.putReminders(creds, payload, tz);
+        const res = await client.putReminders(creds, payload, tz, vaultName);
         this.lastFingerprint = fingerprint;
         const skipped = res.skipped ?? 0;
         // Say so when the free plan starts leaving reminders out, not on every sync.
