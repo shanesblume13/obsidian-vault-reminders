@@ -171,6 +171,8 @@ export default class VaultRemindersPlugin extends Plugin {
   private async applyDoneFromPhone(client: ServerClient, creds: VaultCredentials): Promise<void> {
     const { ids } = await client.fetchDone(creds);
     if (ids.length === 0) return;
+    // Fresh index: it is empty after Obsidian starts, and line numbers move when notes change.
+    await this.scanVault();
     const handled: string[] = [];
     for (const id of ids) {
       const hit = this.index.get(id);
@@ -267,8 +269,11 @@ class VaultRemindersSettingTab extends PluginSettingTab {
 
     containerEl.createEl("p", {
       text:
-        "This plugin sends each reminder's title and time to the push server so your iPhone can alert you " +
-        "when Obsidian is closed. Nothing else leaves your vault unless you turn on note links. Turn on 'Hide titles' to send times only.",
+        "So that your iPhone can alert you when Obsidian is closed, this plugin sends some data to the push server. " +
+        "For each reminder, it sends the title, time, and priority, plus a short ID made from the note's path and " +
+        "the task title. It also sends your time zone and whether titles are hidden. With 'Open notes from " +
+        "notifications' on and 'Hide titles' off, it also sends each note's path and your vault's name. It sends " +
+        "no other note content. Turn on 'Hide titles' to leave out the titles, note paths, and vault name.",
     });
 
     new Setting(containerEl)
@@ -305,7 +310,7 @@ class VaultRemindersSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Hide titles")
-      .setDesc("Send only times. Notifications will read 'Reminder from your vault'.")
+      .setDesc("Leave out task titles. Notifications will read 'Reminder from your vault'.")
       .addToggle((t) =>
         t.setValue(this.plugin.settings.hideTitles).onChange(async (v) => {
           this.plugin.settings.hideTitles = v;

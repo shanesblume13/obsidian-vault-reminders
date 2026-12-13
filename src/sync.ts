@@ -17,7 +17,7 @@ export interface HttpResponse {
 
 export type Http = (req: HttpRequest) => Promise<HttpResponse>;
 
-/** What leaves the vault for each reminder: an opaque id, the title (or null) and the time. */
+/** What leaves the vault for each reminder: an opaque id, the title (or null), the time, and the optional fields below. */
 export interface WireReminder {
   id: string;
   title: string | null;
