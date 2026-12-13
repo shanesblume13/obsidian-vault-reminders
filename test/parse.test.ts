@@ -228,11 +228,11 @@ describe("buildPayload", () => {
     expect(payload.every((r) => r.title === null)).toBe(true);
   });
 
-  it("sends the note path, unless titles are hidden", () => {
-    const shown = buildPayload(reminders, { hideTitles: false, now, horizonDays: 60, maxReminders: 500 });
-    expect(shown.map((r) => r.path)).toEqual(["a.md", "a.md"]);
-    const hidden = buildPayload(reminders, { hideTitles: true, now, horizonDays: 60, maxReminders: 500 });
-    expect(hidden.every((r) => !("path" in r))).toBe(true);
+  it("sends the note path only when note links are on", () => {
+    const on = buildPayload(reminders, { hideTitles: false, sendPaths: true, now, horizonDays: 60, maxReminders: 500 });
+    expect(on.map((r) => r.path)).toEqual(["a.md", "a.md"]);
+    const off = buildPayload(reminders, { hideTitles: false, now, horizonDays: 60, maxReminders: 500 });
+    expect(off.every((r) => !("path" in r))).toBe(true);
   });
 
   it("sends urgency only when the task has one", () => {

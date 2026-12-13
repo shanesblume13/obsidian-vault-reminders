@@ -7,6 +7,8 @@ interface VaultRemindersSettings {
   defaultTime: string;
   includeDueDates: boolean;
   hideTitles: boolean;
+  /** Send note paths and the vault name so a notification can open its note. */
+  noteLinks: boolean;
   horizonDays: number;
   credentials: VaultCredentials | null;
   /** Past reminders the server asked the plugin to keep sending (snoozed, or gone off recently). */
@@ -18,6 +20,7 @@ const DEFAULT_SETTINGS: VaultRemindersSettings = {
   defaultTime: "09:00",
   includeDueDates: true,
   hideTitles: false,
+  noteLinks: false,
   horizonDays: 60,
   credentials: null,
   keepIds: [],
@@ -104,6 +107,11 @@ export default class VaultRemindersPlugin extends Plugin {
     return all;
   }
 
+  /** Note links need paths, and Hide titles keeps paths in the vault too. */
+  sendsNoteLinks(): boolean {
+    return this.settings.noteLinks && !this.settings.hideTitles;
+  }
+
   async sync(userAsked: boolean): Promise<void> {
     const client = this.client();
     const creds = this.settings.credentials;
@@ -120,15 +128,16 @@ export default class VaultRemindersPlugin extends Plugin {
       const payload = buildPayload(reminders, {
         keepIds: new Set(this.settings.keepIds),
         hideTitles: this.settings.hideTitles,
+        sendPaths: this.sendsNoteLinks(),
         now: new Date(),
         horizonDays: this.settings.horizonDays,
         maxReminders: MAX_REMINDERS,
       });
-      const vaultName = this.settings.hideTitles ? undefined : this.app.vault.getName();
+      const vaultName = this.sendsNoteLinks() ? this.app.vault.getName() : undefined;
       const fingerprint = payloadFingerprint(payload) + (vaultName ?? "");
       if (fingerprint !== this.lastFingerprint || userAsked || Date.now() - this.lastUploadAt >= MAX_UPLOAD_GAP_MS) {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const res = await client.putReminders(creds, payload, tz, vaultName);
+        const res = await client.putReminders(creds, payload, tz, vaultName, this.settings.hideTitles);
         this.lastFingerprint = fingerprint;
         this.lastUploadAt = Date.now();
         if (res.keep && res.keep.join() !== this.settings.keepIds.join()) {
@@ -259,7 +268,7 @@ class VaultRemindersSettingTab extends PluginSettingTab {
     containerEl.createEl("p", {
       text:
         "This plugin sends each reminder's title and time to the push server so your iPhone can alert you " +
-        "when Obsidian is closed. Nothing else leaves your vault. Turn on 'Hide titles' to send times only.",
+        "when Obsidian is closed. Nothing else leaves your vault unless you turn on note links. Turn on 'Hide titles' to send times only.",
     });
 
     new Setting(containerEl)
@@ -300,6 +309,16 @@ class VaultRemindersSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(this.plugin.settings.hideTitles).onChange(async (v) => {
           this.plugin.settings.hideTitles = v;
+          await this.plugin.saveSettings();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName("Open notes from notifications")
+      .setDesc("Also sends each task's note path and your vault's name, so tapping a notification opens the note. Off when Hide titles is on.")
+      .addToggle((t) =>
+        t.setValue(this.plugin.settings.noteLinks).onChange(async (v) => {
+          this.plugin.settings.noteLinks = v;
           await this.plugin.saveSettings();
         }),
       );

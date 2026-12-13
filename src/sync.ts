@@ -31,6 +31,8 @@ export interface WireReminder {
 
 export interface PayloadOptions {
   hideTitles: boolean;
+  /** Send each task's note path, so the phone can open the note. Off unless the user turns on note links. */
+  sendPaths?: boolean;
   now: Date;
   /** Only send reminders due within this many days. */
   horizonDays: number;
@@ -71,7 +73,7 @@ export function buildPayload(reminders: ParsedReminder[], opts: PayloadOptions):
     .sort((a, b) => byTime(b, a));
   return [...future, ...past]
     .slice(0, opts.maxReminders)
-    .map((r) => ({ id: r.id, title: opts.hideTitles ? null : clipTitle(r.title), fireAt: r.fireAt, ...(r.urgency && { urgency: r.urgency }), ...(!opts.hideTitles && { path: r.path }), ...(r.task && { task: r.task }) }));
+    .map((r) => ({ id: r.id, title: opts.hideTitles ? null : clipTitle(r.title), fireAt: r.fireAt, ...(r.urgency && { urgency: r.urgency }), ...(opts.sendPaths && { path: r.path }), ...(r.task && { task: r.task }) }));
 }
 
 /** Cheap fingerprint so the plugin skips uploads when nothing changed. */
@@ -118,8 +120,8 @@ export class ServerClient {
   }
 
   /** `skipped` counts upcoming reminders past the free plan's daily alerts. Older servers don't send it. */
-  putReminders(creds: VaultCredentials, reminders: WireReminder[], timeZone: string, vaultName?: string): Promise<{ scheduled: number; skipped?: number; keep?: string[] }> {
-    return this.call("PUT", `/v1/vaults/${creds.vaultId}/reminders`, creds.vaultToken, { reminders, timeZone, ...(vaultName && { vaultName }) });
+  putReminders(creds: VaultCredentials, reminders: WireReminder[], timeZone: string, vaultName?: string, hideTitles = false): Promise<{ scheduled: number; skipped?: number; keep?: string[] }> {
+    return this.call("PUT", `/v1/vaults/${creds.vaultId}/reminders`, creds.vaultToken, { reminders, timeZone, ...(vaultName && { vaultName }), ...(hideTitles && { hideTitles }) });
   }
 
   createPairCode(creds: VaultCredentials): Promise<{ code: string; expiresAt: string }> {
