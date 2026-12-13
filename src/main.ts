@@ -43,6 +43,7 @@ const obsidianHttp: Http = async (req) => {
 export default class VaultRemindersPlugin extends Plugin {
   settings: VaultRemindersSettings = { ...DEFAULT_SETTINGS };
   private lastFingerprint = "";
+  private lastSkipped = 0;
   private index = new Map<string, ParsedReminder>();
   private syncing = false;
 
@@ -120,7 +121,16 @@ export default class VaultRemindersPlugin extends Plugin {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const res = await client.putReminders(creds, payload, tz);
         this.lastFingerprint = fingerprint;
-        if (userAsked) new Notice(`Vault Reminders: ${res.scheduled} reminders scheduled.`);
+        const skipped = res.skipped ?? 0;
+        // Say so when the free plan starts leaving reminders out, not on every sync.
+        if (skipped > 0 && (userAsked || this.lastSkipped === 0)) {
+          new Notice(
+            `Vault Reminders: the free plan sends your next ${res.scheduled} reminders. ${skipped} more aren't scheduled. Get Pro in the iPhone app for all of them.`,
+          );
+        } else if (userAsked) {
+          new Notice(`Vault Reminders: ${res.scheduled} reminders scheduled.`);
+        }
+        this.lastSkipped = skipped;
       }
     } catch (err) {
       console.error("Vault Reminders sync failed", err);

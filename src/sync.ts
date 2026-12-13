@@ -106,7 +106,8 @@ export class ServerClient {
     return this.call("POST", "/v1/vaults");
   }
 
-  putReminders(creds: VaultCredentials, reminders: WireReminder[], timeZone: string): Promise<{ scheduled: number }> {
+  /** `skipped` counts reminders the server's free plan left out. Older servers don't send it. */
+  putReminders(creds: VaultCredentials, reminders: WireReminder[], timeZone: string): Promise<{ scheduled: number; skipped?: number }> {
     return this.call("PUT", `/v1/vaults/${creds.vaultId}/reminders`, creds.vaultToken, { reminders, timeZone });
   }
 
