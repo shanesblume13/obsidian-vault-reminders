@@ -4,7 +4,7 @@ Get reminders for your Obsidian tasks on your iPhone as real push notifications,
 
 Obsidian on iPhone cannot alert you when it is not running. This plugin reads the open tasks in your vault that have a time, and sends them to the Vault Reminders server. The server sends a push notification to the Vault Reminders iPhone app at that time. From the notification, you can mark the task done or snooze it.
 
-You need the Vault Reminders iPhone app to get notifications.
+You need the Vault Reminders iPhone app to get notifications. The iPhone app is free for up to 3 alerts a day. Pro, an in-app purchase, sends every alert with no daily limit, for $9.99 a year or $24.99 once in the US. The plugin itself is free, and neither needs an account. When the free plan leaves reminders out, the plugin shows a notice that points to Pro in the iPhone app.
 
 ## Write a reminder
 
