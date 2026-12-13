@@ -9,6 +9,8 @@ interface VaultRemindersSettings {
   hideTitles: boolean;
   horizonDays: number;
   credentials: VaultCredentials | null;
+  /** Past reminders the server asked the plugin to keep sending (snoozed, or gone off recently). */
+  keepIds: string[];
 }
 
 const DEFAULT_SETTINGS: VaultRemindersSettings = {
@@ -18,9 +20,12 @@ const DEFAULT_SETTINGS: VaultRemindersSettings = {
   hideTitles: false,
   horizonDays: 60,
   credentials: null,
+  keepIds: [],
 };
 
 const PERIODIC_SYNC_MS = 10 * 60 * 1000;
+// Upload at least this often, so the server drops expired reminders and Done items even in a quiet vault.
+const MAX_UPLOAD_GAP_MS = 60 * 60 * 1000;
 
 const obsidianHttp: Http = async (req) => {
   const res = await requestUrl({
@@ -43,6 +48,7 @@ const obsidianHttp: Http = async (req) => {
 export default class VaultRemindersPlugin extends Plugin {
   settings: VaultRemindersSettings = { ...DEFAULT_SETTINGS };
   private lastFingerprint = "";
+  private lastUploadAt = 0;
   private lastSkipped = 0;
   private index = new Map<string, ParsedReminder>();
   private syncing = false;
@@ -108,9 +114,11 @@ export default class VaultRemindersPlugin extends Plugin {
     if (this.syncing) return;
     this.syncing = true;
     try {
-      const reminders = await this.scanVault();
+      // Scan after ticking Done tasks, so a task the phone finished isn't uploaded again.
       await this.applyDoneFromPhone(client, creds);
+      const reminders = await this.scanVault();
       const payload = buildPayload(reminders, {
+        keepIds: new Set(this.settings.keepIds),
         hideTitles: this.settings.hideTitles,
         now: new Date(),
         horizonDays: this.settings.horizonDays,
@@ -118,10 +126,15 @@ export default class VaultRemindersPlugin extends Plugin {
       });
       const vaultName = this.settings.hideTitles ? undefined : this.app.vault.getName();
       const fingerprint = payloadFingerprint(payload) + (vaultName ?? "");
-      if (fingerprint !== this.lastFingerprint || userAsked) {
+      if (fingerprint !== this.lastFingerprint || userAsked || Date.now() - this.lastUploadAt >= MAX_UPLOAD_GAP_MS) {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const res = await client.putReminders(creds, payload, tz, vaultName);
         this.lastFingerprint = fingerprint;
+        this.lastUploadAt = Date.now();
+        if (res.keep && res.keep.join() !== this.settings.keepIds.join()) {
+          this.settings.keepIds = res.keep;
+          await this.saveSettings();
+        }
         const skipped = res.skipped ?? 0;
         // Say so when the free plan starts leaving reminders out, not on every sync.
         if (skipped > 0 && (userAsked || this.lastSkipped === 0)) {
@@ -171,7 +184,6 @@ export default class VaultRemindersPlugin extends Plugin {
       handled.push(id);
     }
     await client.ackDone(creds, handled);
-    await this.scanVault();
   }
 
   async startPairing(): Promise<void> {
@@ -210,6 +222,7 @@ export default class VaultRemindersPlugin extends Plugin {
       }
     }
     this.settings.credentials = null;
+    this.settings.keepIds = [];
     await this.saveSettings();
     new Notice("Vault Reminders: unpaired. Reminders on the server were deleted.");
   }

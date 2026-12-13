@@ -107,11 +107,28 @@ describe("several alarms and early warnings", () => {
     expect(at("- [ ] Pay rent ⏰ -1d")).toEqual([]);
   });
 
+  it("keeps sending an older task the server asked to keep, such as a long snooze", () => {
+    const now = new Date("2026-12-18T12:00:00Z");
+    const base = parseFile("a.md", "- [ ] Pay rent ⏰ 2026-12-18 09:00", opts)[0];
+    const old = { ...base, id: "0000000a", fireAt: new Date(now.getTime() - 30 * 3_600_000).toISOString() };
+    const opts2 = { hideTitles: false, now, horizonDays: 60, maxReminders: 500 };
+    expect(buildPayload([old], opts2)).toEqual([]);
+    expect(buildPayload([old], { ...opts2, keepIds: new Set(["0000000a"]) }).map((r) => r.id)).toEqual(["0000000a"]);
+  });
+
+  it("fills the cap with future reminders before past ones", () => {
+    const now = new Date("2026-12-18T12:00:00Z");
+    const base = parseFile("a.md", "- [ ] Pay rent ⏰ 2026-12-18 09:00", opts)[0];
+    const at = (id: string, h: number) => ({ ...base, id, fireAt: new Date(now.getTime() + h * 3_600_000).toISOString() });
+    const ids = buildPayload([at("0000000a", -2), at("0000000b", -1), at("0000000c", 1), at("0000000d", 2)], { hideTitles: false, now, horizonDays: 60, maxReminders: 3 }).map((r) => r.id);
+    expect(ids.sort()).toEqual(["0000000b", "0000000c", "0000000d"]);
+  });
+
   it("keeps sending a task for 12 hours after its alert, so phone actions survive a sync", () => {
     const now = new Date("2026-12-18T12:00:00Z");
     const at = (h: number) => ({ ...parseFile("a.md", "- [ ] Pay rent ⏰ 2026-12-18 09:00", opts)[0], id: `0000000${h}`, fireAt: new Date(now.getTime() + h * 3_600_000).toISOString() });
     const ids = buildPayload([at(-13), at(-11), at(1)].map((r, i) => ({ ...r, id: `0000000${i}` })), { hideTitles: false, now, horizonDays: 60, maxReminders: 500 }).map((r) => r.id);
-    expect(ids).toEqual(["00000001", "00000002"]);
+    expect(ids.sort()).toEqual(["00000001", "00000002"]);
   });
 
   it("tags each extra alarm with the first alarm's id, so the phone can group them", () => {

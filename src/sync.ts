@@ -34,8 +34,10 @@ export interface PayloadOptions {
   now: Date;
   /** Only send reminders due within this many days. */
   horizonDays: number;
-  /** Server-side cap; extra reminders are dropped, latest first. */
+  /** Server-side cap. Future reminders fill it first; then past ones, newest first. */
   maxReminders: number;
+  /** Past reminders the server asked to keep (snoozed, or gone off recently), sent whatever their age. */
+  keepIds?: ReadonlySet<string>;
 }
 
 export const MAX_REMINDERS = 500;
@@ -59,14 +61,15 @@ export const RECENT_MS = 12 * 60 * 60 * 1000;
 
 export function buildPayload(reminders: ParsedReminder[], opts: PayloadOptions): WireReminder[] {
   // Tasks whose alert went off in the last 12 hours stay on the server, so a snooze, Done or "Needs you" survives a sync.
-  const from = opts.now.getTime() - RECENT_MS;
-  const until = opts.now.getTime() + opts.horizonDays * 86_400_000;
-  return reminders
-    .filter((r) => {
-      const t = Date.parse(r.fireAt);
-      return t >= from && t <= until;
-    })
-    .sort((a, b) => Date.parse(a.fireAt) - Date.parse(b.fireAt) || a.id.localeCompare(b.id))
+  const now = opts.now.getTime();
+  const from = now - RECENT_MS;
+  const until = now + opts.horizonDays * 86_400_000;
+  const byTime = (a: ParsedReminder, b: ParsedReminder) => Date.parse(a.fireAt) - Date.parse(b.fireAt) || a.id.localeCompare(b.id);
+  const future = reminders.filter((r) => Date.parse(r.fireAt) >= now && Date.parse(r.fireAt) <= until).sort(byTime);
+  const past = reminders
+    .filter((r) => Date.parse(r.fireAt) < now && (Date.parse(r.fireAt) >= from || opts.keepIds?.has(r.id)))
+    .sort((a, b) => byTime(b, a));
+  return [...future, ...past]
     .slice(0, opts.maxReminders)
     .map((r) => ({ id: r.id, title: opts.hideTitles ? null : clipTitle(r.title), fireAt: r.fireAt, ...(r.urgency && { urgency: r.urgency }), ...(!opts.hideTitles && { path: r.path }), ...(r.task && { task: r.task }) }));
 }
@@ -115,7 +118,7 @@ export class ServerClient {
   }
 
   /** `skipped` counts upcoming reminders past the free plan's daily alerts. Older servers don't send it. */
-  putReminders(creds: VaultCredentials, reminders: WireReminder[], timeZone: string, vaultName?: string): Promise<{ scheduled: number; skipped?: number }> {
+  putReminders(creds: VaultCredentials, reminders: WireReminder[], timeZone: string, vaultName?: string): Promise<{ scheduled: number; skipped?: number; keep?: string[] }> {
     return this.call("PUT", `/v1/vaults/${creds.vaultId}/reminders`, creds.vaultToken, { reminders, timeZone, ...(vaultName && { vaultName }) });
   }
 
