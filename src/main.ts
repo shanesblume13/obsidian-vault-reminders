@@ -125,7 +125,7 @@ export default class VaultRemindersPlugin extends Plugin {
         // Say so when the free plan starts leaving reminders out, not on every sync.
         if (skipped > 0 && (userAsked || this.lastSkipped === 0)) {
           new Notice(
-            `Vault Reminders: the free plan sends your next ${res.scheduled} reminders. ${skipped} more aren't scheduled. Get Pro in the iPhone app for all of them.`,
+            `Vault Reminders: the free plan sends 3 alerts a day. ${skipped} upcoming ${skipped === 1 ? "reminder is" : "reminders are"} past that and won't alert. Get Pro in the iPhone app for all of them.`,
           );
         } else if (userAsked) {
           new Notice(`Vault Reminders: ${res.scheduled} reminders scheduled.`);
