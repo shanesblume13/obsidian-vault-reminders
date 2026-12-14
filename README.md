@@ -39,17 +39,19 @@ Recurring tasks (🔁) get reminders. Done from the phone does not check them of
 - **Default time:** the time for a task that has a date but no time.
 - **Remind me of due dates:** also make reminders from Tasks due dates (📅) that have no ⏰.
 - **Hide titles:** send no task titles. Notifications then read "Reminder from your vault".
+- **Open notes from notifications:** also send each task's note path and your vault's name, so tapping a notification opens the note. It's off by default, and off while **Hide titles** is on.
 - **Unpair:** delete this vault's reminders and paired phones from the server.
 
 ## What the plugin sends
 
 This plugin uses the network. It sends data only to the server address in its settings, by default `https://vault-reminders.vault-reminders-server.workers.dev`.
 
-For each open task with a reminder in the next 60 days (500 at most), the plugin sends:
+For each open task with a reminder in the next 60 days, and each one whose reminder went off in the last 12 hours or that you snoozed (500 at most), the plugin sends:
 
 - The task title, with the dates and Tasks fields removed. With **Hide titles** on, it sends no title.
 - The reminder time.
 - A hashed ID made from the note's path and the task title.
+- For a task with more than one ⏰ alarm, each of its other alarms also carries the ID of its first alarm, so the phone shows the task once and Done checks it off once.
 - The priority, as high or low, when the task has a priority mark.
 - Your device's time zone.
 
