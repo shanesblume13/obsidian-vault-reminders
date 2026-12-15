@@ -75,12 +75,13 @@ export default class VaultRemindersPlugin extends Plugin {
     this.registerEvent(this.app.vault.on("modify", (f) => f instanceof TFile && f.extension === "md" && debounced()));
     this.registerEvent(this.app.vault.on("delete", () => debounced()));
     this.registerEvent(this.app.vault.on("rename", () => debounced()));
-    this.registerInterval(window.setInterval(() => this.sync(false), PERIODIC_SYNC_MS));
+    this.registerInterval(window.setInterval(() => void this.sync(false), PERIODIC_SYNC_MS));
     this.app.workspace.onLayoutReady(() => this.sync(false));
   }
 
   async loadSettings(): Promise<void> {
-    this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
+    const saved = (await this.loadData()) as Partial<VaultRemindersSettings> | null;
+    this.settings = { ...DEFAULT_SETTINGS, ...saved };
     // Settings saved by older versions can hold an empty address, which can never pair.
     if (!this.settings.serverUrl.trim()) this.settings.serverUrl = DEFAULT_SETTINGS.serverUrl;
   }
@@ -248,7 +249,7 @@ class PairModal extends Modal {
     const { contentEl } = this;
     contentEl.createEl("h2", { text: "Pair your iPhone" });
     contentEl.createEl("p", { text: "Open the Vault Reminders app on your iPhone and enter this code:" });
-    contentEl.createEl("div", { text: this.code, cls: "vault-reminders-code" });
+    contentEl.createDiv({ text: this.code, cls: "vault-reminders-code" });
     const minutes = Math.max(1, Math.round((Date.parse(this.expiresAt) - Date.now()) / 60000));
     contentEl.createEl("p", { text: `The code works for about ${minutes} minutes.`, cls: "setting-item-description" });
   }
@@ -338,12 +339,15 @@ class VaultRemindersSettingTab extends PluginSettingTab {
       new Setting(containerEl)
         .setName("Unpair")
         .setDesc("Deletes this vault's reminders and devices from the server.")
-        .addButton((b) =>
-          b.setButtonText("Unpair").setWarning().onClick(async () => {
+        .addButton((b) => {
+          b.setButtonText("Unpair").onClick(async () => {
             await this.plugin.unpair();
             this.display();
-          }),
-        );
+          });
+          // setDestructive is new in Obsidian 1.13. Older versions get the red style from the mod-warning class.
+          if (b.setDestructive) b.setDestructive();
+          else b.buttonEl.addClass("mod-warning");
+        });
     }
   }
 }
