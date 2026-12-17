@@ -9,6 +9,7 @@ Shane approves every commit and every push. Before you ask him to commit, show h
 1. Run `npm test`, `npx tsc --noEmit`, and `npm run build`. All three pass. CI runs the same three on each push.
 2. If you changed what `src/parse.ts` or `src/sync.ts` does, add a test to `test/parse.test.ts` that fails without your change. `src/main.ts` needs Obsidian, so no test covers it. Put new logic in `parse.ts` or `sync.ts`, where a test can reach it.
 3. If your change makes a sentence in `README.md` wrong, change that sentence in the same commit.
+4. If you changed `src/main.ts` or `styles.css`, run `npm run build`, then `node tool/obsidian-check.mjs <folder>`. Use a folder outside the repo. The script opens the built plugin in a new, unpaired vault in its own Obsidian profile, so it doesn't open your vaults. It pairs through a fake server, so the plugin sends no request off the Mac. The script replaces Obsidian's command line socket, so if you use the Obsidian command line interface, quit Obsidian first. Show Shane `settings.png` and `pair.png` from the folder, and the calls that the script prints.
 
 ## Facts stated outside this repo
 
