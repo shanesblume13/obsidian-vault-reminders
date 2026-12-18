@@ -29,7 +29,7 @@ const mainProfile = join(homedir(), "Library", "Application Support", "obsidian"
 for (const f of readdirSync(mainProfile).filter((f) => /^obsidian-[\d.]+\.asar$/.test(f))) copyFileSync(join(mainProfile, f), join(profile, f));
 
 // The last two switches keep a window that other windows cover drawing frames for the screenshots.
-// shortcut: Obsidian 1.15 replaces ~/.obsidian-cli.sock at start and deletes it at quit, so an open
+// shortcut: Obsidian 1.15.1 replaces ~/.obsidian-cli.sock at start and deletes it at quit, so an open
 // Obsidian with its command line interface on loses that interface until it restarts. Quit Obsidian first if you use it.
 const obsidian = spawn(app, [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -93,7 +93,7 @@ try {
   console.log(JSON.stringify(found, null, 2));
   if (found.paired) throw new Error("The check vault is paired");
 
-  // Obsidian 1.15 opens Settings in a window of its own.
+  // Obsidian 1.15.1 opens Settings in a window of its own.
   const before = new Set((await targets()).map((t) => t.id));
   await main.run(`app.setting.open(); app.setting.openTabById("vault-reminders");`);
   let win;
