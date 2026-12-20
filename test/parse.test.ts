@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanTitle, markLineDone, parseFile, parseTaskLine, ParseOptions } from "../src/parse";
-import { buildPayload, MAX_TITLE, ServerClient } from "../src/sync";
+import { buildPayload, MAX_TITLE, pairLink, qrPath, ServerClient } from "../src/sync";
 
 // Treat wall-clock times as UTC so tests don't depend on the machine's zone.
 const utc = (y: number, m: number, d: number, hh: number, mm: number) => new Date(Date.UTC(y, m - 1, d, hh, mm));
@@ -285,5 +285,20 @@ describe("putReminders", () => {
 
   it("leaves the vault name out when not given", async () => {
     expect("vaultName" in (await send())).toBe(false);
+  });
+});
+
+describe("pairing QR code", () => {
+  it("links to the page the iPhone app opens, with the code after #", () => {
+    expect(pairLink("K7QM-2XPA")).toBe("https://shasco.dev/vault-reminders/pair#K7QM-2XPA");
+  });
+
+  it("draws the dark modules inside a 4-module quiet zone", () => {
+    const { size, d } = qrPath(pairLink("K7QM-2XPA"));
+    // A QR code is 4 × version + 17 modules wide, plus the quiet zone on each side.
+    expect((size - 17 - 8) % 4).toBe(0);
+    // The top-left finder pattern starts dark at (4, 4), just inside the quiet zone.
+    expect(d).toContain("M4 4h1v1h-1z");
+    expect(d).not.toMatch(/M[0-3] |M\d+ [0-3]h/);
   });
 });

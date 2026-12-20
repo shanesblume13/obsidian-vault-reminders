@@ -1,6 +1,6 @@
-import { App, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, debounce, requestUrl } from "obsidian";
+import { App, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, debounce, requestUrl } from "obsidian";
 import { ParsedReminder, markLineDone, parseFile } from "./parse";
-import { Http, MAX_REMINDERS, ServerClient, ServerError, VaultCredentials, buildPayload, payloadFingerprint } from "./sync";
+import { Http, MAX_REMINDERS, ServerClient, ServerError, VaultCredentials, buildPayload, pairLink, payloadFingerprint, qrPath } from "./sync";
 
 interface VaultRemindersSettings {
   serverUrl: string;
@@ -248,7 +248,20 @@ class PairModal extends Modal {
   onOpen(): void {
     const { contentEl } = this;
     contentEl.createEl("h2", { text: "Pair your iPhone" });
-    contentEl.createEl("p", { text: "Open the Vault Reminders app on your iPhone and enter this code:" });
+    contentEl.createEl("p", { text: "Scan this QR code with your iPhone camera, or enter the code in the Vault Reminders app." });
+    const link = pairLink(this.code);
+    const { size, d } = qrPath(link);
+    const qr = contentEl.createSvg("svg", {
+      cls: "vault-reminders-qr",
+      attr: { viewBox: `0 0 ${size} ${size}`, role: "img", "aria-label": "QR code that pairs your iPhone" },
+    });
+    // White behind the code, so it scans in a dark theme too.
+    qr.createSvg("rect", { attr: { width: size, height: size, fill: "#fff" } });
+    qr.createSvg("path", { attr: { d, fill: "#000", "shape-rendering": "crispEdges" } });
+    // A device can't scan its own screen. iPad can run the iPhone app too.
+    if (Platform.isIosApp) {
+      contentEl.createEl("a", { text: "Open in Vault Reminders", href: link, cls: "vault-reminders-open" });
+    }
     contentEl.createDiv({ text: this.code, cls: "vault-reminders-code" });
     const minutes = Math.max(1, Math.round((Date.parse(this.expiresAt) - Date.now()) / 60000));
     contentEl.createEl("p", { text: `The code works for about ${minutes} minutes.`, cls: "setting-item-description" });

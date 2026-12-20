@@ -1,6 +1,7 @@
 // Talks to the push server. The HTTP function is injected, so tests can fake it and the
 // plugin can use Obsidian's requestUrl (which works on iOS without CORS trouble).
 
+import { encode } from "uqr";
 import type { ParsedReminder, Urgency } from "./parse";
 
 export interface HttpRequest {
@@ -139,4 +140,19 @@ export class ServerClient {
   deleteVault(creds: VaultCredentials): Promise<{ ok: true }> {
     return this.call("DELETE", `/v1/vaults/${creds.vaultId}`, creds.vaultToken);
   }
+}
+
+/** The link in the pairing QR code. The iPhone app opens it and reads the code after #, which browsers never send to a server. */
+export function pairLink(code: string): string {
+  return `https://shasco.dev/vault-reminders/pair#${code}`;
+}
+
+/** An SVG path with a 1 × 1 square for each dark module of the QR code for `text`, and the 4-module quiet zone that scanners need. */
+export function qrPath(text: string): { size: number; d: string } {
+  const { size, data } = encode(text, { ecc: "M", border: 4 });
+  let d = "";
+  data.forEach((row, y) => row.forEach((dark, x) => {
+    if (dark) d += `M${x} ${y}h1v1h-1z`;
+  }));
+  return { size, d };
 }
