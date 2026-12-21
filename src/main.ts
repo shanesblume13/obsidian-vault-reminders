@@ -345,7 +345,7 @@ class VaultRemindersSettingTab extends PluginSettingTab {
     const paired = this.plugin.settings.credentials !== null;
     new Setting(containerEl)
       .setName(paired ? "Pair another iPhone" : "Pair an iPhone")
-      .setDesc("Shows a short code to type into the iPhone app.")
+      .setDesc("Shows a QR code to scan with your iPhone camera, and a code to type into the app instead.")
       .addButton((b) => b.setButtonText("Show code").setCta().onClick(() => this.plugin.startPairing()));
 
     if (paired) {
