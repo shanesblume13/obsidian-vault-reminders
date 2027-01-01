@@ -352,15 +352,13 @@ class VaultRemindersSettingTab extends PluginSettingTab {
       new Setting(containerEl)
         .setName("Unpair")
         .setDesc("Deletes this vault's reminders and devices from the server.")
-        .addButton((b) => {
-          b.setButtonText("Unpair").onClick(async () => {
+        .addButton((b) =>
+          // The directory review fails any API newer than minAppVersion, even behind a check, so this keeps the older call.
+          b.setButtonText("Unpair").setWarning().onClick(async () => {
             await this.plugin.unpair();
             this.display();
-          });
-          // setDestructive is new in Obsidian 1.13. Older versions get the red style from the mod-warning class.
-          if (b.setDestructive) b.setDestructive();
-          else b.buttonEl.addClass("mod-warning");
-        });
+          }),
+        );
     }
   }
 }
